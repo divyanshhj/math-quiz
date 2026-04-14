@@ -1,65 +1,72 @@
 import type { QuizResultsProps } from "../types/quiz";
 
-export default function QuizResults({ quizState }: QuizResultsProps) {
-  const { results } = quizState;
-
-  const correct = results.filter((r) => r.status === "correct");
-  const wrong = results.filter((r) => r.status === "incorrect");
-  const timeout = results.filter((r) => r.status === "timeout");
-
-  const renderList = (items: string[]) =>
-    items.length === 0 ? (
-      <p className="text-sm text-gray-400 text-center py-2">No data available</p>
-    ) : (
-      <ul className="space-y-1 max-h-40 overflow-y-auto">
-        {items.map((item, index) => (
-          <li key={index} className="border rounded p-2 text-sm">
-            {item}
-          </li>
-        ))}
-      </ul>
-    );
+export default function QuizResults({ state }: QuizResultsProps) {
+  const correct = state.results.filter((item) => item.status === "correct");
+  const incorrect = state.results.filter((item) => item.status === "incorrect");
+  const timeout = state.results.filter((item) => item.status === "timeout");
 
   return (
-    <div className="border rounded p-4 bg-white">
-      <h2 className="text-lg font-semibold mb-3 text-center">Results</h2>
+    <section className="rounded-2xl border border-white/10 bg-slate-900/40 p-4">
+      <h2 className="mb-3 text-center text-lg font-semibold text-white">
+        Results
+      </h2>
 
-      <div className="border rounded p-3 mb-4 text-center bg-gray-50">
-        <p className="text-sm text-gray-600">Final Score</p>
-        <p className="text-xl font-semibold">
-          {correct.length} / {results.length}
+      <div className="mb-4 rounded-xl border border-emerald-300/20 bg-emerald-500/10 p-3 text-center">
+        <p className="text-xs font-medium uppercase tracking-wide text-emerald-200/90">
+          Final Score
+        </p>
+        <p className="text-2xl font-bold text-emerald-100">
+          {correct.length} / {state.results.length}
         </p>
       </div>
 
-      <div className="mb-4">
-        <h3 className="font-semibold mb-2">Correct Answers</h3>
-        {renderList(
-          correct.map(
-            (r) =>
-              `${r.question.a} ${r.question.operator} ${r.question.b} = ${r.question.correctAnswer}`,
-          ),
+      <ResultGroup
+        title="Correct Answers"
+        rows={correct.map(
+          (item) =>
+            `${item.question.left} ${item.question.operator} ${item.question.right} = ${item.question.correctAnswer}`,
         )}
-      </div>
+      />
+      <ResultGroup
+        title="Wrong Answers"
+        rows={incorrect.map(
+          (item) =>
+            `${item.question.left} ${item.question.operator} ${item.question.right} | Your: ${item.userAnswer ?? "-"} | Ans: ${item.question.correctAnswer}`,
+        )}
+      />
+      <ResultGroup
+        title="Timeout"
+        rows={timeout.map(
+          (item) =>
+            `${item.question.left} ${item.question.operator} ${item.question.right} | Ans: ${item.question.correctAnswer}`,
+        )}
+      />
+    </section>
+  );
+}
 
-      <div className="mb-4">
-        <h3 className="font-semibold mb-2">Wrong Answers</h3>
-        {renderList(
-          wrong.map(
-            (r) =>
-              `${r.question.a} ${r.question.operator} ${r.question.b} | Your: ${r.userAnswer ?? "—"} | Ans: ${r.question.correctAnswer}`,
-          ),
-        )}
-      </div>
-
-      <div>
-        <h3 className="font-semibold mb-2">Timeout</h3>
-        {renderList(
-          timeout.map(
-            (r) =>
-              `${r.question.a} ${r.question.operator} ${r.question.b} | Ans: ${r.question.correctAnswer}`,
-          ),
-        )}
-      </div>
+function ResultGroup({ title, rows }: { title: string; rows: string[] }) {
+  return (
+    <div className="mb-4 last:mb-0">
+      <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-300">
+        {title}
+      </h3>
+      {rows.length === 0 ? (
+        <p className="py-2 text-center text-sm text-slate-500">
+          No data available
+        </p>
+      ) : (
+        <ul className="max-h-40 space-y-1 overflow-y-auto">
+          {rows.map((row, index) => (
+            <li
+              key={`${title}-${index}`}
+              className="rounded-lg border border-white/10 bg-white/5 p-2 text-sm text-slate-200"
+            >
+              {row}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

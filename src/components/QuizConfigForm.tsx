@@ -1,151 +1,192 @@
-import { useState } from "react";
-import type {
-  Operator,
-  QuizConfigFormProps,
-} from "../types/quiz";
+import { useMemo, useState } from "react";
+import type { FormEvent } from "react";
+import {
+  DEFAULT_QUIZ_DRAFT,
+  OPERATOR_OPTIONS,
+  QUIZ_LIMITS,
+} from "../constants/quiz";
+import type { Operator, QuizConfigFormProps } from "../types/quiz";
+import { getUniqueQuestionCapacity } from "../utils/quiz";
 
-const AVAILABLE_OPERATORS: Operator[] = ["+", "-", "*", "/"];
+type DraftConfig = Omit<Parameters<QuizConfigFormProps["onSubmit"]>[0], "id">;
+type FormErrors = Partial<Record<keyof DraftConfig | "operators", string>>;
+
+const NUMBER_FIELDS: Array<{
+  key: keyof Pick<
+    DraftConfig,
+    "minOperand" | "maxOperand" | "numQuestions" | "timerSeconds"
+  >;
+  label: string;
+  min: number;
+  max: number;
+}> = [
+  {
+    key: "minOperand",
+    label: "Min Operand",
+    min: QUIZ_LIMITS.minOperandFloor,
+    max: QUIZ_LIMITS.maxOperandCeil,
+  },
+  {
+    key: "maxOperand",
+    label: "Max Operand",
+    min: QUIZ_LIMITS.minOperandFloor,
+    max: QUIZ_LIMITS.maxOperandCeil,
+  },
+  {
+    key: "numQuestions",
+    label: "Questions",
+    min: QUIZ_LIMITS.questionMin,
+    max: QUIZ_LIMITS.questionMax,
+  },
+  {
+    key: "timerSeconds",
+    label: "Timer (sec)",
+    min: QUIZ_LIMITS.timerMin,
+    max: QUIZ_LIMITS.timerMax,
+  },
+];
 
 export default function QuizConfigForm({ onSubmit }: QuizConfigFormProps) {
-  const [min, setMin] = useState<number>(1);
-  const [max, setMax] = useState<number>(10);
-  const [count, setCount] = useState<number>(5);
-  const [timer, setTimer] = useState<number>(20);
-  const [operators, setOperators] = useState<Operator[]>(["+"]);
+  const [draft, setDraft] = useState<DraftConfig>(DEFAULT_QUIZ_DRAFT);
+  const [errors, setErrors] = useState<FormErrors>({});
 
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const isSubmitDisabled = useMemo(
+    () => draft.operators.length === 0,
+    [draft.operators.length],
+  );
 
-  function toggleOperator(op: Operator) {
-    setOperators((prev) =>
-      prev.includes(op) ? prev.filter((o) => o !== op) : [...prev, op],
+  const updateNumberField = (
+    key: keyof Pick<
+      DraftConfig,
+      "minOperand" | "maxOperand" | "numQuestions" | "timerSeconds"
+    >,
+    value: number,
+  ) => {
+    setDraft((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const toggleOperator = (operator: Operator) => {
+    setDraft((prev) => ({
+      ...prev,
+      operators: prev.operators.includes(operator)
+        ? prev.operators.filter((item) => item !== operator)
+        : [...prev.operators, operator],
+    }));
+  };
+
+  const validate = (): boolean => {
+    const nextErrors: FormErrors = {};
+
+    if (draft.minOperand >= draft.maxOperand) {
+      nextErrors.minOperand = "Min operand must be less than max operand.";
+    }
+    if (
+      draft.numQuestions < QUIZ_LIMITS.questionMin ||
+      draft.numQuestions > QUIZ_LIMITS.questionMax
+    ) {
+      nextErrors.numQuestions = `Questions must be between ${QUIZ_LIMITS.questionMin} and ${QUIZ_LIMITS.questionMax}.`;
+    }
+    if (
+      draft.timerSeconds < QUIZ_LIMITS.timerMin ||
+      draft.timerSeconds > QUIZ_LIMITS.timerMax
+    ) {
+      nextErrors.timerSeconds = `Timer must be between ${QUIZ_LIMITS.timerMin} and ${QUIZ_LIMITS.timerMax} seconds.`;
+    }
+    if (draft.operators.length === 0) {
+      nextErrors.operators = "Select at least one operator.";
+    }
+    const uniqueCapacity = getUniqueQuestionCapacity(
+      draft.minOperand,
+      draft.maxOperand,
+      draft.operators.length,
     );
-  }
+    if (draft.numQuestions > uniqueCapacity) {
+      nextErrors.numQuestions = `Only ${uniqueCapacity} unique questions possible for current range and operators.`;
+    }
 
-  function validate() {
-    const err: Record<string, string> = {};
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
 
-    if (min >= max) err.min = "Min should be less than Max";
-    if (count < 1) err.count = "At least 1 question required";
-    if (timer < 5) err.timer = "Timer must be ≥ 5 sec";
-    if (operators.length === 0) err.op = "Select at least one operator";
-
-    setErrors(err);
-    return Object.keys(err).length === 0;
-  }
-
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     if (!validate()) return;
 
-    onSubmit({
-      id: crypto.randomUUID(),
-      minOperand: min,
-      maxOperand: max,
-      numQuestions: count,
-      operators,
-      timerSeconds: timer,
-    });
-  }
+    onSubmit({ ...draft, id: crypto.randomUUID() });
+  };
 
   return (
-    <form onSubmit={handleSubmit} className="border rounded p-4 mb-4 bg-white">
-      <h2 className="text-lg font-semibold mb-3">Quiz Settings</h2>
+    <form
+      onSubmit={handleSubmit}
+      className="mb-6 rounded-2xl border border-white/15 bg-white/10 p-5 shadow-2xl shadow-slate-950/40 backdrop-blur"
+    >
+      <h2 className="mb-1 text-lg font-semibold text-white">Quiz Settings</h2>
+      <p className="mb-4 text-sm text-slate-300">
+        Choose number range, timer, and operators.
+      </p>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-        <div>
-          <label htmlFor="min" className="text-sm mb-1 block">
-            Min
-          </label>
-          <input
-            type="number"
-            id="min"
-            value={min}
-            onChange={(e) => setMin(Number(e.target.value))}
-            placeholder="Min number"
-            className="border rounded p-2 w-full"
-          />
-          {errors.min && <p className="text-sm text-red-500">{errors.min}</p>}
-        </div>
-
-        <div>
-          <label htmlFor="max" className="text-sm mb-1 block">
-            Max
-          </label>
-          <input
-            type="number"
-            id="max"
-            value={max}
-            onChange={(e) => setMax(Number(e.target.value))}
-            placeholder="Max number"
-            className="border rounded p-2 w-full"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="count" className="text-sm mb-1 block">
-            Questions
-          </label>
-          <input
-            type="number"
-            id="count"
-            value={count}
-            onChange={(e) => setCount(Number(e.target.value))}
-            placeholder="Number of questions"
-            className="border rounded p-2 w-full"
-          />
-          {errors.count && (
-            <p className="text-sm text-red-500">{errors.count}</p>
-          )}
-        </div>
-
-        <div>
-          <label htmlFor="timer" className="text-sm mb-1 block">
-            Timer (sec)
-          </label>
-          <input
-            type="number"
-            id="timer"
-            value={timer}
-            onChange={(e) => setTimer(Number(e.target.value))}
-            placeholder="Timer (seconds)"
-            className="border rounded p-2 w-full"
-          />
-          {errors.timer && (
-            <p className="text-sm text-red-500">{errors.timer}</p>
-          )}
-        </div>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+        {NUMBER_FIELDS.map((field) => (
+          <div key={field.key}>
+            <label
+              htmlFor={field.key}
+              className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-300"
+            >
+              {field.label}
+            </label>
+            <input
+              id={field.key}
+              type="number"
+              min={field.min}
+              max={field.max}
+              value={draft[field.key]}
+              onChange={(event) =>
+                updateNumberField(field.key, Number(event.target.value))
+              }
+              className="w-full rounded-xl border border-white/15 bg-slate-900/70 p-2.5 text-slate-100 outline-none ring-0 transition placeholder:text-slate-500 focus:border-sky-400/80 focus:shadow-[0_0_0_3px_rgba(56,189,248,0.2)]"
+            />
+            {errors[field.key] && (
+              <p className="mt-1 text-xs text-rose-300">{errors[field.key]}</p>
+            )}
+          </div>
+        ))}
       </div>
 
       <div className="mt-3">
-        <p className="text-sm mb-1">Operators:</p>
-
+        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-300">
+          Operators
+        </p>
         <div className="flex flex-wrap gap-2">
-          {AVAILABLE_OPERATORS.map((op) => (
-            <button
-              type="button"
-              key={op}
-              onClick={() => toggleOperator(op)}
-              className={`border rounded px-3 py-1 ${
-                operators.includes(op) ? "bg-gray-200" : "bg-white"
-              }`}
-            >
-              {op}
-            </button>
-          ))}
+          {OPERATOR_OPTIONS.map((operator) => {
+            const active = draft.operators.includes(operator);
+            return (
+              <button
+                type="button"
+                key={operator}
+                onClick={() => toggleOperator(operator)}
+                className={`rounded-xl border px-3 py-1.5 text-sm font-medium transition ${
+                  active
+                    ? "border-sky-400/70 bg-sky-500/20 text-sky-100 shadow-[0_0_0_2px_rgba(56,189,248,0.15)]"
+                    : "border-white/15 bg-slate-900/50 text-slate-300 hover:border-slate-400 hover:text-white"
+                }`}
+              >
+                {operator}
+              </button>
+            );
+          })}
         </div>
-
-        {errors.op && <p className="text-sm text-red-500">{errors.op}</p>}
+        {errors.operators && (
+          <p className="mt-1 text-xs text-rose-300">{errors.operators}</p>
+        )}
       </div>
 
-      <div className="flex justify-center">
-        <button
-          type="submit"
-          className="max-w-50 mt-2 border rounded p-2 w-full bg-gray-100 hover:bg-gray-200"
-        >
-          Start Quiz
-        </button>
-      </div>
+      <button
+        type="submit"
+        disabled={isSubmitDisabled}
+        className="mt-5 w-full rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 p-2.5 text-sm font-semibold text-white shadow-lg shadow-sky-900/40 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        Start Quiz
+      </button>
     </form>
   );
 }

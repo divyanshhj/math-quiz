@@ -1,11 +1,7 @@
 import { useEffect, useState } from "react";
 import type { TimerProps } from "../types/quiz";
 
-export default function CountdownTimer({
-  seconds,
-  onTimeout,
-  isPaused,
-}: TimerProps) {
+export default function Timer({ seconds, isPaused, onTimeout }: TimerProps) {
   const [timeLeft, setTimeLeft] = useState(seconds);
 
   useEffect(() => {
@@ -15,25 +11,33 @@ export default function CountdownTimer({
   useEffect(() => {
     if (isPaused || timeLeft <= 0) return;
 
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
+    const id = window.setInterval(() => {
+      setTimeLeft((previous) => {
+        if (previous <= 1) {
+          window.clearInterval(id);
           onTimeout();
           return 0;
         }
-        return prev - 1;
+        return previous - 1;
       });
     }, 1000);
 
-    return () => clearInterval(timer);
+    return () => window.clearInterval(id);
   }, [isPaused, onTimeout, timeLeft]);
 
+  const isCritical = timeLeft <= 3 && !isPaused;
+
   return (
-    <div className="border rounded p-2 mb-2 bg-gray-50 inline-block">
-      <span className="text-sm text-gray-600">Time Left: </span>
+    <div className="mb-3 inline-flex items-center gap-2 rounded-xl border border-white/15 bg-slate-900/50 px-3 py-1.5">
+      <span className="text-xs font-medium uppercase tracking-wide text-slate-400">
+        Time Left
+      </span>
       <span
-        className={`font-semibold ${timeLeft <= 3 && !isPaused ? "text-red-500" : "text-black"}`}
+        className={
+          isCritical
+            ? "text-sm font-bold text-rose-300"
+            : "text-sm font-semibold text-slate-100"
+        }
       >
         {timeLeft}s
       </span>

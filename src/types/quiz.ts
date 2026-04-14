@@ -1,11 +1,7 @@
 export type Operator = "+" | "-" | "*" | "/";
 
-export interface Question {
-  a: number;
-  b: number;
-  operator: Operator;
-  correctAnswer: number;
-}
+export type AnswerStatus = "correct" | "incorrect" | "timeout";
+export type QuizPhase = "in-progress" | "finished";
 
 export interface QuizConfig {
   id: string;
@@ -16,24 +12,25 @@ export interface QuizConfig {
   timerSeconds: number;
 }
 
-export type Status = "correct" | "incorrect" | "timeout";
+export interface Question {
+  left: number;
+  right: number;
+  operator: Operator;
+  correctAnswer: number;
+}
 
-export interface QuestionResult {
+export interface AnswerResult {
   question: Question;
   userAnswer: string | null;
-  status: Status;
+  status: AnswerStatus;
 }
 
 export interface QuizState {
   config: QuizConfig;
   questions: Question[];
   currentIndex: number;
-  results: QuestionResult[];
-  phase: "in-progress" | "finished";
-}
-
-export interface QuizResultsProps {
-  quizState: QuizState;
+  results: AnswerResult[];
+  phase: QuizPhase;
 }
 
 export interface QuizConfigFormProps {
@@ -45,8 +42,12 @@ export interface QuizInstanceProps {
   onRemove: () => void;
 }
 
+export interface QuizResultsProps {
+  state: QuizState;
+}
+
 export interface TimerProps {
   seconds: number;
-  onTimeout: () => void;
   isPaused: boolean;
+  onTimeout: () => void;
 }

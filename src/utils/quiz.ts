@@ -1,41 +1,100 @@
-import type { Operator, Question, QuizConfig } from "../types/quiz";
+import type {
+  AnswerResult,
+  AnswerStatus,
+  Operator,
+  Question,
+  QuizConfig,
+  QuizState,
+} from "../types/quiz";
 
-function getRandom(min: number, max: number) {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
-}
+const roundToTwo = (value: number) => Math.round(value * 100) / 100;
 
-function calculate(a: number, b: number, op: Operator): number {
-  switch (op) {
+const randomInt = (min: number, max: number) =>
+  Math.floor(Math.random() * (max - min + 1)) + min;
+
+const shuffle = <T>(items: T[]): T[] => {
+  const copy = [...items];
+  for (let index = copy.length - 1; index > 0; index -= 1) {
+    const swapIndex = randomInt(0, index);
+    [copy[index], copy[swapIndex]] = [copy[swapIndex], copy[index]];
+  }
+  return copy;
+};
+
+export function calculateAnswer(
+  left: number,
+  right: number,
+  operator: Operator,
+): number {
+  switch (operator) {
     case "+":
-      return a + b;
+      return left + right;
     case "-":
-      return a - b;
+      return left - right;
     case "*":
-      return a * b;
+      return left * right;
     case "/":
-      if (b === 0) return 0;
-      return Math.round((a / b) * 100) / 100;
+      return right === 0 ? 0 : roundToTwo(left / right);
   }
 }
 
-function generateQuestions(config: QuizConfig): Question[] {
-  return Array.from({ length: config.numQuestions }, () => {
-    const a = getRandom(config.minOperand, config.maxOperand);
-    const b = getRandom(config.minOperand, config.maxOperand);
-    const operator =
-      config.operators[Math.floor(Math.random() * config.operators.length)];
+export function generateQuestions(config: QuizConfig): Question[] {
+  const allQuestions: Question[] = [];
 
-    return {
-      a,
-      b,
-      operator,
-      correctAnswer: calculate(a, b, operator),
-    };
-  });
+  for (let left = config.minOperand; left <= config.maxOperand; left += 1) {
+    for (let right = config.minOperand; right <= config.maxOperand; right += 1) {
+      for (const operator of config.operators) {
+        allQuestions.push({
+          left,
+          right,
+          operator,
+          correctAnswer: calculateAnswer(left, right, operator),
+        });
+      }
+    }
+  }
+
+  return shuffle(allQuestions).slice(0, config.numQuestions);
 }
 
-function checkAnswer(answer: string, question: Question): boolean {
-  return Number(answer) === question.correctAnswer;
+export function getUniqueQuestionCapacity(
+  minOperand: number,
+  maxOperand: number,
+  operatorCount: number,
+): number {
+  if (maxOperand < minOperand || operatorCount <= 0) return 0;
+  const operandRangeSize = maxOperand - minOperand + 1;
+  return operandRangeSize * operandRangeSize * operatorCount;
 }
 
-export { calculate, generateQuestions, checkAnswer };
+export function isCorrectAnswer(
+  rawAnswer: string,
+  question: Question,
+): boolean {
+  return Number(rawAnswer) === question.correctAnswer;
+}
+
+export function buildInitialQuizState(config: QuizConfig): QuizState {
+  return {
+    config,
+    questions: generateQuestions(config),
+    currentIndex: 0,
+    results: [],
+    phase: "in-progress",
+  };
+}
+
+export function buildAnswerResult(
+  question: Question,
+  userAnswer: string | null,
+  timedOut: boolean,
+): AnswerResult {
+  let status: AnswerStatus = "incorrect";
+
+  if (timedOut) status = "timeout";
+  else if (userAnswer !== null && isCorrectAnswer(userAnswer, question)) {
+    status = "correct";
+  }
+
+  return { question, userAnswer, status };
+}
