@@ -15,8 +15,6 @@ function calculate(a: number, b: number, op: Operator): number {
     case "/":
       if (b === 0) return 0;
       return Math.round((a / b) * 100) / 100;
-    default:
-      return 0;
   }
 }
 
@@ -36,7 +34,7 @@ function generateQuestions(config: QuizConfig): Question[] {
   });
 }
 
-function checkAnswer(answer: string, question: Question) {
+function checkAnswer(answer: string, question: Question): boolean {
   return Number(answer) === question.correctAnswer;
 }
 

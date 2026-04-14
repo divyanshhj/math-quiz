@@ -1,11 +1,12 @@
 import { useState } from "react";
-import type { QuizConfig, Operator } from "../types/quiz";
+import type {
+  Operator,
+  QuizConfigFormProps,
+} from "../types/quiz";
 
-export default function QuizConfigForm({
-  onSubmit,
-}: {
-  onSubmit: (config: QuizConfig) => void;
-}) {
+const AVAILABLE_OPERATORS: Operator[] = ["+", "-", "*", "/"];
+
+export default function QuizConfigForm({ onSubmit }: QuizConfigFormProps) {
   const [min, setMin] = useState<number>(1);
   const [max, setMax] = useState<number>(10);
   const [count, setCount] = useState<number>(5);
@@ -53,9 +54,12 @@ export default function QuizConfigForm({
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
         <div>
-          <label className="text-sm mb-1 block">Min</label>
+          <label htmlFor="min" className="text-sm mb-1 block">
+            Min
+          </label>
           <input
             type="number"
+            id="min"
             value={min}
             onChange={(e) => setMin(Number(e.target.value))}
             placeholder="Min number"
@@ -65,9 +69,12 @@ export default function QuizConfigForm({
         </div>
 
         <div>
-          <label className="text-sm mb-1 block">Max</label>
+          <label htmlFor="max" className="text-sm mb-1 block">
+            Max
+          </label>
           <input
             type="number"
+            id="max"
             value={max}
             onChange={(e) => setMax(Number(e.target.value))}
             placeholder="Max number"
@@ -76,9 +83,12 @@ export default function QuizConfigForm({
         </div>
 
         <div>
-          <label className="text-sm mb-1 block">Questions</label>
+          <label htmlFor="count" className="text-sm mb-1 block">
+            Questions
+          </label>
           <input
             type="number"
+            id="count"
             value={count}
             onChange={(e) => setCount(Number(e.target.value))}
             placeholder="Number of questions"
@@ -90,9 +100,12 @@ export default function QuizConfigForm({
         </div>
 
         <div>
-          <label className="text-sm mb-1 block">Timer (sec)</label>
+          <label htmlFor="timer" className="text-sm mb-1 block">
+            Timer (sec)
+          </label>
           <input
             type="number"
+            id="timer"
             value={timer}
             onChange={(e) => setTimer(Number(e.target.value))}
             placeholder="Timer (seconds)"
@@ -108,13 +121,13 @@ export default function QuizConfigForm({
         <p className="text-sm mb-1">Operators:</p>
 
         <div className="flex flex-wrap gap-2">
-          {["+", "-", "*", "/"].map((op) => (
+          {AVAILABLE_OPERATORS.map((op) => (
             <button
               type="button"
               key={op}
-              onClick={() => toggleOperator(op as Operator)}
+              onClick={() => toggleOperator(op)}
               className={`border rounded px-3 py-1 ${
-                operators.includes(op as Operator) ? "bg-gray-200" : "bg-white"
+                operators.includes(op) ? "bg-gray-200" : "bg-white"
               }`}
             >
               {op}

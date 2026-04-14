@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
+import type { TimerProps } from "../types/quiz";
 
 export default function CountdownTimer({
   seconds,
   onTimeout,
   isPaused,
-}: {
-  seconds: number;
-  onTimeout: () => void;
-  isPaused: boolean;
-}) {
+}: TimerProps) {
   const [timeLeft, setTimeLeft] = useState(seconds);
+
+  useEffect(() => {
+    setTimeLeft(seconds);
+  }, [seconds]);
 
   useEffect(() => {
     if (isPaused || timeLeft <= 0) return;

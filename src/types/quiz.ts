@@ -32,12 +32,21 @@ export interface QuizState {
   phase: "in-progress" | "finished";
 }
 
-export interface QuizCardProps {
-  quizState: QuizState;
-  onAnswer: (answer: string | null, timedOut: boolean) => void;
-  onNext: () => void;
-}
-
 export interface QuizResultsProps {
   quizState: QuizState;
+}
+
+export interface QuizConfigFormProps {
+  onSubmit: (config: QuizConfig) => void;
+}
+
+export interface QuizInstanceProps {
+  config: QuizConfig;
+  onRemove: () => void;
+}
+
+export interface TimerProps {
+  seconds: number;
+  onTimeout: () => void;
+  isPaused: boolean;
 }
