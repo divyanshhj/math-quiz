@@ -1,11 +1,21 @@
 import type { QuizResultsProps } from "../types/quiz";
 
-export default function QuizResults({ quizState }: QuizResultsProps) {
+const QuizResults = ({ quizState }: QuizResultsProps) => {
   const { results } = quizState;
 
-  const correctList = results.filter((r) => r.status === "correct");
-  const wrongList = results.filter((r) => r.status === "incorrect");
-  const timeoutList = results.filter((r) => r.status === "timeout");
+  const { correctList, wrongList, timeoutList } = results.reduce(
+    (acc, result) => {
+      if (result.status === "correct") acc.correctList.push(result);
+      else if (result.status === "incorrect") acc.wrongList.push(result);
+      else acc.timeoutList.push(result);
+      return acc;
+    },
+    {
+      correctList: [] as typeof results,
+      wrongList: [] as typeof results,
+      timeoutList: [] as typeof results,
+    },
+  );
 
   const total = results.length;
   const score = correctList.length;
@@ -27,10 +37,10 @@ export default function QuizResults({ quizState }: QuizResultsProps) {
           <Empty />
         ) : (
           <ul className="space-y-1 max-h-40 overflow-y-auto">
-            {correctList.map((r, i) => (
-              <li key={i} className="border rounded p-2 text-sm">
-                {r.question.a} {r.question.operator} {r.question.b} ={" "}
-                {r.question.correctAnswer}
+            {correctList.map((result, index) => (
+              <li key={index} className="border rounded p-2 text-sm">
+                {result.question.operand1} {result.question.operator}{" "}
+                {result.question.operand2} = {result.question.correctAnswer}
               </li>
             ))}
           </ul>
@@ -43,10 +53,11 @@ export default function QuizResults({ quizState }: QuizResultsProps) {
           <Empty />
         ) : (
           <ul className="space-y-1 max-h-40 overflow-y-auto">
-            {wrongList.map((r, i) => (
-              <li key={i} className="border rounded p-2 text-sm">
-                {r.question.a} {r.question.operator} {r.question.b} | Your:{" "}
-                {r.userAnswer ?? "—"} | Ans: {r.question.correctAnswer}
+            {wrongList.map((result, index) => (
+              <li key={index} className="border rounded p-2 text-sm">
+                {result.question.operand1} {result.question.operator}{" "}
+                {result.question.operand2} | Your: {result.userAnswer ?? "—"} |
+                Ans: {result.question.correctAnswer}
               </li>
             ))}
           </ul>
@@ -59,10 +70,11 @@ export default function QuizResults({ quizState }: QuizResultsProps) {
           <Empty />
         ) : (
           <ul className="space-y-1 max-h-40 overflow-y-auto">
-            {timeoutList.map((r, i) => (
-              <li key={i} className="border rounded p-2 text-sm">
-                {r.question.a} {r.question.operator} {r.question.b} | Ans:{" "}
-                {r.question.correctAnswer}
+            {timeoutList.map((result, index) => (
+              <li key={index} className="border rounded p-2 text-sm">
+                {result.question.operand1} {result.question.operator}{" "}
+                {result.question.operand2} | Ans:{" "}
+                {result.question.correctAnswer}
               </li>
             ))}
           </ul>
@@ -70,10 +82,12 @@ export default function QuizResults({ quizState }: QuizResultsProps) {
       </div>
     </div>
   );
-}
+};
 
-function Empty() {
+const Empty = () => {
   return (
     <p className="text-sm text-gray-400 text-center py-2">No data available</p>
   );
-}
+};
+
+export default QuizResults;

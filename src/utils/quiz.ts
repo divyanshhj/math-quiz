@@ -1,43 +1,38 @@
 import type { Operator, Question, QuizConfig } from "../types/quiz";
 
-function getRandom(min: number, max: number) {
+const getRandom = (min: number, max: number) => {
   return Math.floor(Math.random() * (max - min + 1)) + min;
-}
+};
 
-function calculate(a: number, b: number, op: Operator): number {
-  switch (op) {
-    case "+":
-      return a + b;
-    case "-":
-      return a - b;
-    case "*":
-      return a * b;
-    case "/":
-      if (b === 0) return 0;
-      return Math.round((a / b) * 100) / 100;
-    default:
-      return 0;
-  }
-}
+const calculationMap: Record<Operator, (a: number, b: number) => number> = {
+  "+": (a, b) => a + b,
+  "-": (a, b) => a - b,
+  "*": (a, b) => a * b,
+  "/": (a, b) => (b === 0 ? 0 : Math.round((a / b) * 100) / 100),
+};
 
-function generateQuestions(config: QuizConfig): Question[] {
-  return Array.from({ length: config.numQuestions }, () => {
-    const a = getRandom(config.minOperand, config.maxOperand);
-    const b = getRandom(config.minOperand, config.maxOperand);
+const calculate = (operand1: number, operand2: number, operator: Operator) => {
+  return calculationMap[operator]?.(operand1, operand2) ?? 0;
+};
+
+const generateQuestions = (config: QuizConfig): Question[] => {
+  return Array.from({ length: config.questionsCount }, () => {
+    const operand1 = getRandom(config.minOperand, config.maxOperand);
+    const operand2 = getRandom(config.minOperand, config.maxOperand);
     const operator =
       config.operators[Math.floor(Math.random() * config.operators.length)];
 
     return {
-      a,
-      b,
+      operand1,
+      operand2,
       operator,
-      correctAnswer: calculate(a, b, operator),
+      correctAnswer: calculate(operand1, operand2, operator),
     };
   });
-}
+};
 
-function checkAnswer(answer: string, question: Question) {
+const checkAnswer = (answer: string, question: Question) => {
   return Number(answer) === question.correctAnswer;
-}
+};
 
 export { calculate, generateQuestions, checkAnswer };

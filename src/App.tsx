@@ -3,14 +3,12 @@ import QuizConfigForm from "./components/QuizConfigForm";
 import QuizInstance from "./components/QuizInstance";
 import type { QuizConfig } from "./types/quiz";
 
-export default function App() {
+const App = () => {
   const [quizzes, setQuizzes] = useState<QuizConfig[]>([]);
 
   const handleAddQuiz = (config: QuizConfig) => {
     setQuizzes((prev) => [...prev, config]);
   };
-
-  console.log("quizzes", quizzes);
 
   return (
     <div className="p-5">
@@ -25,4 +23,6 @@ export default function App() {
       </div>
     </div>
   );
-}
+};
+
+export default App;

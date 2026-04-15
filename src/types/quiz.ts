@@ -1,8 +1,10 @@
+import type { QUIZ_PHASE } from "../hooks/useQuiz";
+
 export type Operator = "+" | "-" | "*" | "/";
 
 export interface Question {
-  a: number;
-  b: number;
+  operand1: number;
+  operand2: number;
   operator: Operator;
   correctAnswer: number;
 }
@@ -11,7 +13,7 @@ export interface QuizConfig {
   id: string;
   minOperand: number;
   maxOperand: number;
-  numQuestions: number;
+  questionsCount: number;
   operators: Operator[];
   timerSeconds: number;
 }
@@ -29,7 +31,7 @@ export interface QuizState {
   questions: Question[];
   currentIndex: number;
   results: QuestionResult[];
-  phase: "in-progress" | "finished";
+  phase: (typeof QUIZ_PHASE)[keyof typeof QUIZ_PHASE];
 }
 
 export interface QuizCardProps {

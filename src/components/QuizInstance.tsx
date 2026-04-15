@@ -1,19 +1,18 @@
-import { useQuiz } from "../hooks/useQuiz";
+import { QUIZ_PHASE, useQuiz } from "../hooks/useQuiz";
 import QuizCard from "./QuizCard";
 import QuizResults from "./QuizResults";
 import type { QuizConfig } from "../types/quiz";
 
-export default function QuizInstance({ config }: { config: QuizConfig }) {
+const QuizInstance = ({ config }: { config: QuizConfig }) => {
   const quiz = useQuiz(config);
 
   if (!quiz.state) return null;
-  
-  console.log("quiz state", quiz.state);
+
   return (
     <div className="h-full">
       <h3>Quiz</h3>
 
-      {quiz.state.phase === "in-progress" && (
+      {quiz.state.phase === QUIZ_PHASE.IN_PROGRESS && (
         <QuizCard
           quizState={quiz.state}
           onAnswer={quiz.submitAnswer}
@@ -21,9 +20,11 @@ export default function QuizInstance({ config }: { config: QuizConfig }) {
         />
       )}
 
-      {quiz.state.phase === "finished" && (
+      {quiz.state.phase === QUIZ_PHASE.FINISHED && (
         <QuizResults quizState={quiz.state} />
       )}
     </div>
   );
-}
+};
+
+export default QuizInstance;

@@ -2,12 +2,8 @@ import { useState } from "react";
 import type { QuizCardProps } from "../types/quiz";
 import Timer from "./Timer";
 
-export default function QuizCard({
-  quizState,
-  onAnswer,
-  onNext,
-}: QuizCardProps) {
-  const { currentIndex, questions, results, config } = quizState;
+const QuizCard = ({ quizState, onAnswer, onNext }: QuizCardProps) => {
+  const { currentIndex, questions, config } = quizState;
   const question = questions[currentIndex];
 
   const [input, setInput] = useState("");
@@ -23,20 +19,18 @@ export default function QuizCard({
     onNext();
   };
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSubmitted(true);
     onAnswer(input, false);
-  }
+  };
 
-  function handleTimeout() {
+  const handleTimeout = () => {
     if (!submitted) {
       setSubmitted(true);
       onAnswer(null, true);
     }
-  }
-
-  const lastResult = results[results.length - 1];
+  };
 
   return (
     <div className="border rounded p-4 mb-4 bg-white">
@@ -48,11 +42,11 @@ export default function QuizCard({
         key={currentIndex}
         seconds={config.timerSeconds}
         onTimeout={handleTimeout}
-        isPaused={submitted}
+        isSubmitted={submitted}
       />
 
       <h2 className="text-lg font-semibold mb-3">
-        {question.a} {question.operator} {question.b}
+        {question.operand1} {question.operator} {question.operand2}
       </h2>
       <form onSubmit={handleSubmit}>
         <input
@@ -72,16 +66,6 @@ export default function QuizCard({
         )}
       </form>
 
-      {submitted && lastResult && (
-        <p className="mt-2 text-sm">
-          {lastResult.status === "correct"
-            ? "Correct"
-            : lastResult.status === "timeout"
-              ? `Time Out (Ans: ${question.correctAnswer})`
-              : `Wrong (Ans: ${question.correctAnswer})`}
-        </p>
-      )}
-
       {submitted && (
         <button
           onClick={() => handleNext()}
@@ -94,4 +78,6 @@ export default function QuizCard({
       )}
     </div>
   );
-}
+};
+
+export default QuizCard;

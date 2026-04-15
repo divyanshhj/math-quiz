@@ -2,7 +2,13 @@ import { useState } from "react";
 import { generateQuestions } from "../utils/quiz";
 import type { QuizConfig, QuizState, QuestionResult } from "../types/quiz";
 
-export function useQuiz(config: QuizConfig | null) {
+export const QUIZ_PHASE = {
+  IN_PROGRESS: "in-progress",
+  FINISHED: "finished",
+  IDLE: "idle",
+} as const;
+
+export const useQuiz = (config: QuizConfig | null) => {
   const [state, setState] = useState<QuizState | null>(() => {
     if (!config) return null;
 
@@ -11,14 +17,14 @@ export function useQuiz(config: QuizConfig | null) {
       questions: generateQuestions(config),
       currentIndex: 0,
       results: [],
-      phase: "in-progress",
+      phase: QUIZ_PHASE.IN_PROGRESS,
     };
   });
 
   const submitAnswer = (answer: string | null, timedOut: boolean) => {
     setState((prev: QuizState | null) => {
       if (!prev) return prev;
-      if (prev.phase === "finished") return prev;
+      if (prev.phase === QUIZ_PHASE.FINISHED) return prev;
 
       if (prev.results[prev.currentIndex]) return prev;
 
@@ -47,12 +53,12 @@ export function useQuiz(config: QuizConfig | null) {
     });
   };
 
-  function nextQuestion() {
+  const nextQuestion = () => {
     setState((prev) => {
       if (!prev) return prev;
 
       if (prev.currentIndex === prev.questions.length - 1) {
-        return { ...prev, phase: "finished" };
+        return { ...prev, phase: QUIZ_PHASE.FINISHED };
       }
 
       return {
@@ -60,11 +66,11 @@ export function useQuiz(config: QuizConfig | null) {
         currentIndex: prev.currentIndex + 1,
       };
     });
-  }
+  };
 
   return {
     state,
     submitAnswer,
     nextQuestion,
   };
-}
+};
